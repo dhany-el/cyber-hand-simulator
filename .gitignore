@@ -1,0 +1,15 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.class
+*.pyc
+
+# OS & Temp
+.DS_Store
+Thumbs.db
+temp_create_lnk.ps1
+*.log
+
+# Editors
+.vscode/
+.idea/

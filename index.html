@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Blade & Badminton 3D - Hand Tracking Simulator</title>
+    
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Three.js (WebGL 3D Engine) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- MediaPipe Hands & Camera Utils -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+    <div id="app-container">
+        <!-- Webcam Video (Mirror for AR mode) -->
+        <video id="webcam-video" playsinline autoplay muted></video>
+
+        <!-- Three.js Canvas -->
+        <canvas id="webgl-canvas"></canvas>
+
+        <!-- Floating Hit FX Text Layer -->
+        <div id="floating-text-container"></div>
+
+        <!-- HUD Layer -->
+        <div id="hud-overlay">
+            <!-- TOP BAR -->
+            <div class="top-bar">
+                <!-- Brand & Logo -->
+                <div class="brand-section glass-panel interactive">
+                    <i class="fa-solid fa-wand-magic-sparkles logo-icon" id="main-logo-icon"></i>
+                    <div>
+                        <div class="brand-title" id="game-title-text">CYBER SLICER 3D</div>
+                        <div class="status-badge" id="system-status">Tracking AI Aktif</div>
+                    </div>
+                </div>
+
+                <!-- Game Mode Switcher (Potong Buah VS Tangkis Kok VS Lempar Tangkap) -->
+                <div class="game-modes-panel glass-panel interactive">
+                    <button class="game-mode-tab active" data-gamemode="fruit">
+                        <i class="fa-solid fa-apple-whole"></i> Potong Buah
+                    </button>
+                    <button class="game-mode-tab" data-gamemode="badminton">
+                        <i class="fa-solid fa-table-tennis-paddle-ball"></i> Tangkis Kok
+                    </button>
+                    <button class="game-mode-tab" data-gamemode="catch_throw">
+                        <i class="fa-solid fa-basketball"></i> Lempar Tangkap 🏀
+                    </button>
+                </div>
+
+                <!-- Duration Selector & Timer Badge -->
+                <div class="duration-panel glass-panel interactive">
+                    <div class="timer-badge" id="timer-badge">
+                        <i class="fa-solid fa-stopwatch timer-icon"></i>
+                        <span id="time-display">01:00</span>
+                    </div>
+
+                    <div class="duration-buttons">
+                        <button class="dur-btn" data-time="30">30s</button>
+                        <button class="dur-btn active" data-time="60">60s</button>
+                        <button class="dur-btn" data-time="90">90s</button>
+                        <button class="dur-btn" data-time="120">120s</button>
+                        <button class="dur-btn" data-time="0" title="Mode Tanpa Batas Waktu">∞</button>
+                    </div>
+
+                    <button class="icon-action-btn" id="btn-restart-game" title="Mulai Ulang Permainan">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                </div>
+
+                <!-- Score & Stats Panel -->
+                <div class="stats-panel glass-panel interactive">
+                    <div class="stat-item">
+                        <span class="stat-label" id="item-stat-label">Buah</span>
+                        <div class="fruit-count-wrap">
+                            <span class="stat-value item-val" id="item-count-display">0</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Score</span>
+                        <span class="stat-value" id="score-display">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Combo</span>
+                        <div class="combo-container">
+                            <span class="stat-value combo-count" id="combo-display">0</span>
+                            <span class="combo-text">HIT</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BOTTOM CONTROLS DOCK -->
+            <div class="bottom-dock">
+                <!-- Left: Hand Tracking Status -->
+                <div class="hand-hint-dock glass-panel interactive">
+                    <div class="hand-status-row">
+                        <span class="status-dot" id="hand-indicator"></span>
+                        <span id="hand-status-text">Mencari Tangan...</span>
+                    </div>
+                    <div class="hand-subtext">Arahkan tangan ke kamera untuk mengayun</div>
+                </div>
+
+                <!-- Center: Weapon & Color Customizer -->
+                <div class="customizer-panel glass-panel interactive">
+                    <!-- Weapon Model Selector -->
+                    <div class="selector-row">
+                        <span class="row-label">Senjata</span>
+                        <div class="sword-pills">
+                            <button class="sword-pill active" data-sword="katana">
+                                <i class="fa-solid fa-k"></i> Katana
+                            </button>
+                            <button class="sword-pill" data-sword="racket">
+                                <i class="fa-solid fa-table-tennis-paddle-ball"></i> Raket
+                            </button>
+                            <button class="sword-pill" data-sword="glove">
+                                <i class="fa-solid fa-mitten"></i> Sarung Tangan
+                            </button>
+                            <button class="sword-pill" data-sword="lightsaber">
+                                <i class="fa-solid fa-sun"></i> Saber
+                            </button>
+                            <button class="sword-pill" data-sword="flame">
+                                <i class="fa-solid fa-fire"></i> Api
+                            </button>
+                            <button class="sword-pill" data-sword="frost">
+                                <i class="fa-solid fa-snowflake"></i> Es
+                            </button>
+                            <button class="sword-pill" data-sword="thunder">
+                                <i class="fa-solid fa-bolt-lightning"></i> Petir
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Color Swatches & Jangkauan Slider -->
+                    <div class="selector-row dual-control-row">
+                        <div class="color-swatches-wrap">
+                            <span class="row-label">Aura</span>
+                            <div class="color-swatches">
+                                <div class="color-dot active" data-color="0x00f0ff" style="background: #00f0ff; color: #00f0ff;"></div>
+                                <div class="color-dot" data-color="0xff003c" style="background: #ff003c; color: #ff003c;"></div>
+                                <div class="color-dot" data-color="0x00ff66" style="background: #00ff66; color: #00ff66;"></div>
+                                <div class="color-dot" data-color="0xb537f2" style="background: #b537f2; color: #b537f2;"></div>
+                                <div class="color-dot" data-color="0xffb700" style="background: #ffb700; color: #ffb700;"></div>
+                            </div>
+                        </div>
+
+                        <div class="reach-slider-wrap">
+                            <span class="row-label">Jangkauan</span>
+                            <i class="fa-solid fa-arrows-up-down-left-right slider-icon"></i>
+                            <input type="range" id="reach-slider" min="1.0" max="3.0" step="0.1" value="1.8">
+                            <span class="slider-val-badge" id="reach-val">1.8x</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Utility Controls (AR Toggle, Mirror, Audio) -->
+                <div class="utility-dock glass-panel interactive">
+                    <button class="icon-btn active" id="btn-ar-toggle" title="Toggle AR Kamera / 3D Virtual Court">
+                        <i class="fa-solid fa-camera"></i>
+                    </button>
+                    <button class="icon-btn" id="btn-mirror-toggle" title="Flip Mirror Kamera">
+                        <i class="fa-solid fa-arrows-left-right"></i>
+                    </button>
+                    <button class="icon-btn" id="btn-sound-toggle" title="Mute / Unmute Audio">
+                        <i class="fa-solid fa-volume-high"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- START MODAL / WELCOME SCREEN -->
+        <div class="modal-backdrop" id="start-modal">
+            <div class="start-card glass-panel interactive">
+                <i class="fa-solid fa-gamepad start-icon"></i>
+                <h1 class="start-title">CYBER HAND SIMULATOR</h1>
+                <p class="start-description">
+                    Pilih 3 game seru: <strong>Potong Buah</strong>, <strong>Tangkis Kok Bulu Tangkis</strong>, atau <strong>Lempar Tangkap Bola</strong> dengan gerakan tangan real-time!
+                </p>
+
+                <div class="instruction-grid">
+                    <div class="inst-item">
+                        <i class="fa-solid fa-hand-fist"></i>
+                        <div class="inst-text">
+                            <h4>Game 1: Potong Buah</h4>
+                            <p>Arahkan pedang & <strong>KEPALKAN TANGAN</strong> untuk menebas (+10 pt)</p>
+                        </div>
+                    </div>
+                    <div class="inst-item">
+                        <i class="fa-solid fa-table-tennis-paddle-ball"></i>
+                        <div class="inst-text">
+                            <h4>Game 2: Tangkis Kok</h4>
+                            <p>Smash balik kok bulu tangkis (+20 pt)</p>
+                        </div>
+                    </div>
+                    <div class="inst-item">
+                        <i class="fa-solid fa-basketball"></i>
+                        <div class="inst-text">
+                            <h4>Game 3: Lempar Tangkap</h4>
+                            <p>Kepal untuk <strong>TANGKAP</strong> (+20 pt), ayun & buka untuk <strong>LEMPAR</strong> (+30 pt)!</p>
+                        </div>
+                    </div>
+                    <div class="inst-item">
+                        <i class="fa-solid fa-clock"></i>
+                        <div class="inst-text">
+                            <h4>Durasi Bebas</h4>
+                            <p>Pilih 30s, 60s, 90s, 120s, atau mode bebas</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="primary-btn" id="btn-start">
+                    <i class="fa-solid fa-play"></i> IZINKAN KAMERA & MULAI
+                </button>
+            </div>
+        </div>
+
+        <!-- GAME OVER / SUMMARY MODAL -->
+        <div class="modal-backdrop hidden" id="gameover-modal">
+            <div class="start-card glass-panel interactive gameover-card">
+                <i class="fa-solid fa-trophy gameover-icon"></i>
+                <h1 class="start-title">WAKTU HABIS!</h1>
+                <p class="start-description">Permainan selesai. Berikut ringkasan skormu:</p>
+
+                <div class="summary-stats-grid">
+                    <div class="summary-box">
+                        <span class="sum-label">TOTAL SKOR</span>
+                        <span class="sum-value" id="final-score">0</span>
+                    </div>
+                    <div class="summary-box">
+                        <span class="sum-label" id="final-item-label">TOTAL HIT</span>
+                        <span class="sum-value" id="final-items">0</span>
+                    </div>
+                    <div class="summary-box">
+                        <span class="sum-label">COMBO TERTINGGI</span>
+                        <span class="sum-value" id="final-combo">0 HIT</span>
+                    </div>
+                </div>
+
+                <button class="primary-btn" id="btn-play-again">
+                    <i class="fa-solid fa-rotate-right"></i> MAIN LAGI
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic Modules -->
+    <script src="js/audio.js"></script>
+    <script src="js/handTracker.js"></script>
+    <script src="js/swordRenderer.js"></script>
+    <script src="js/gameplay.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
