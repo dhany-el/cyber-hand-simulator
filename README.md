@@ -3,6 +3,7 @@
 # ⚡ CYBER HAND 3D SIMULATOR
 ### *Next-Gen Browser-Based AI Hand Tracking & 3D Interactive Multi-Game Engine*
 
+[![Play Online](https://img.shields.io/badge/Play%20Online-Live%20Demo-00f0ff?style=for-the-badge&logo=google-chrome&logoColor=black)](https://dhany-el.github.io/cyber-hand-simulator/)
 [![Three.js](https://img.shields.io/badge/Three.js-r128-black?style=for-the-badge&logo=three.js&logoColor=white)](https://threejs.org/)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-Hands%20AI-00f0ff?style=for-the-badge&logo=google&logoColor=black)](https://developers.google.com/mediapipe)
 [![WebGL](https://img.shields.io/badge/WebGL-2.0%20Hardware%20Accelerated-990000?style=for-the-badge&logo=webgl&logoColor=white)](https://www.khronos.org/webgl/)
@@ -12,6 +13,8 @@
 <p align="center">
   <b>Transform your standard webcam into a high-precision 6DoF spatial controller with zero external hardware or wearable sensors.</b>
 </p>
+
+### 🚀 **[👉 CLICK HERE TO PLAY LIVE DEMO IN BROWSER 👈](https://dhany-el.github.io/cyber-hand-simulator/)**
 
 [🎮 Live Demo](#-live-demo--preview) • [✨ Key Features](#-features--capabilities) • [🕹️ Mini-Games](#-the-3-game-modes) • [📐 Architecture](#-system-architecture) • [🚀 Quickstart](#-installation--quickstart)
 
